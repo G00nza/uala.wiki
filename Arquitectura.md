@@ -2,9 +2,7 @@
 
 ## Diagrama
 
-![Arquitectura](https://raw.githubusercontent.com/USER/REPO/master/docs/architecture.svg)
-
-> Reemplazar `USER/REPO` por el path real del repositorio en GitHub.
+![Arquitectura](https://raw.githubusercontent.com/G00nza/uala/master/docs/architecture.svg)
 
 ## Capas
 
