@@ -2,7 +2,7 @@
 
 ## Diagrama
 
-![Arquitectura](https://cdn.jsdelivr.net/gh/G00nza/uala@7d41692/docs/architecture.svg)
+![Arquitectura](https://cdn.jsdelivr.net/gh/G00nza/uala@c941afa/docs/architecture.svg)
 
 ## Capas
 
