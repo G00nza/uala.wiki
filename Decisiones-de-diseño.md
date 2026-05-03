@@ -116,18 +116,20 @@ La lectura combina `ZREVRANGE` + `HMGET`. La escritura usa `HSetNX` (idempotente
 Dos niveles de test, sin test E2E del flujo async completo:
 
 **Unit tests** (siempre corren):
-- Mockean repositorios e interfaces privadas de los handlers.
-- Cubren: validación de inputs, mapeo de errores de dominio a HTTP status codes, serialización.
+- Mockean interfaces privadas de los handlers (`mocks_test.go` en cada paquete).
+- Cubren: validación de inputs, mapeo de errores de dominio a HTTP status codes, serialización, casos de borde.
 
 **Integration tests** (`INTEGRATION=1 go test ./...`):
-- Levantan PostgreSQL y Redis reales (no mocks).
-- Testean el flujo completo de punta a punta incluyendo escrituras en base de datos.
-- Son el test primario para el happy path de cada handler.
+- Arrancan con PostgreSQL y Redis reales. Cada paquete tiene un `setup_test.go` con `TestMain` que conecta y auto-migra.
+- **Arrange vía raw SQL**: los tests insertan estado inicial directamente en la DB mediante helpers (`seedUser`, `seedTweet`, `seedFollow`) que ejecutan SQL directo. Esto desacopla el arrange de la lógica bajo test.
+- **Assert vía raw SQL**: además de verificar la respuesta HTTP o el valor de retorno, los tests consultan la DB directamente para confirmar el estado persistido.
+- Son el test primario para el happy path de cada operación.
+- Organizados un archivo por feature (e.g. `follow_test.go`, `tweet_test.go`) en lugar de un único archivo de integración monolítico.
 
 ### Por qué no hay test E2E del path async
 
 Un test que recorra `POST /tweet → RabbitMQ → consumer → Redis → GET /timeline` con todos los servicios reales introduce timing no determinista (requiere sleep o polling antes del GET). Además, el contrato de serialización entre publisher y consumer está garantizado por el compilador: `TweetCreatedEvent`, `FollowCreatedEvent` y `FanoutRetryEvent` son structs tipados definidos en `domain/events.go` — ambos lados usan el mismo tipo, y cualquier cambio incompatible falla en compilación antes de correr ningún test.
 
-### Motivación para integration tests con infra real
+### Motivación para arrange/assert contra la DB real
 
-Los mocks de base de datos pasaron tests que fallaban en producción por divergencias en migraciones. Los tests de integración con infra real son la red de seguridad principal para el happy path.
+Los mocks de base de datos pasaron tests que fallaban en producción por divergencias en migraciones. Al arrancar y afirmar directamente contra la DB real, los tests detectan problemas de migración, constraints y comportamiento SQL antes de llegar a producción. La respuesta HTTP sola no es suficiente: un test que solo verifica el 201 no detecta que el row no se persistió correctamente.
